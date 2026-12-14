@@ -59,7 +59,7 @@ node jinshan.mjs --campus  # 生成全校沙盘需要替换的精细构件
 
 ## 第三方与版权
 
-- **三维校园漫游与影片渲染管线**（`shantou-jinzhong/`）：MIT License，Copyright (c) 2026 Jinzhong Centenary Project contributors。该部分**未复制入本仓库**，仅在本地作参考与渲染使用。原仓库地址：_待补充_。
+- **三维校园漫游与影片渲染管线**（`shantou-jinzhong/`）：MIT License，Copyright (c) 2026 Jinzhong Centenary Project contributors。该部分**未复制入本仓库**，仅在本地作参考与渲染使用；引用请以原作者发布的版本为准。
 - **Three.js**、**霞鹜文楷（LXGW WenKai）**：分别遵循 MIT 与 SIL OFL 1.1，许可证随原项目 `src/lib/` 分发。
 - **参考照片**（`金山中学_参考图片/`）：来源为校园实景与公开资料，版权归原拍摄者与学校所有，仅作建模取材，不随本仓库授权，不得用于商业用途。
 - **全景截图**（`720Yun/`）：抓取自 720yun 平台他人发布的全景作品，版权归原发布者，仅作建模参考，不随本仓库授权。如需使用请前往上述原始地址并遵守平台条款。
