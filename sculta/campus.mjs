@@ -115,7 +115,7 @@ export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad,photos=false}
    for(let j=0;j<n;j++){
     if(old&&len>34&&j===5)continue
     const u=(j+.5)*bay,entry=!i&&front===k&&j===Math.floor((n-1)/2)
-    if(entry&&!['teach1','teach2','admin','dorm-a','west-m','west-k','canteen2','planetarium'].includes(b.id))continue
+    if(entry&&!(photos&&b.id==='canteen1')&&!['teach1','teach2','admin','dorm-a','west-m','west-k','canteen2','planetarium'].includes(b.id))continue
     let w=Math.min(bay-.43,old||b.id==='admin'?1.43:dorm?1.82:b.id==='planetarium'?1.55:lab?3.04:2.65)
     const H=old||b.id==='admin'?1.86:Math.min(h*.52,2.14),mid=h*.303+H*.5
     const c=mat(13,j%3===0?0x435c67:0x374b59)
@@ -211,6 +211,7 @@ export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad,photos=false}
        if(b.id==='lab'&&j===2)return;
        // 临夹道一侧的白色框架、粉色窗下墙与顶层透空檐架。
          if(b.id==='canteen1'&&j===2){
+           if(photos&&!level)return;
            for(let k=0;k<count;k++){
              const u=(k+.5)*bay;
              trim(u,.125,height*.56,bay-.31,.14,1.78,glass);
@@ -230,7 +231,7 @@ export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad,photos=false}
            }
            return;
          }
-         if(b.id==='canteen1'&&j===3&&!level){
+         if(!photos&&b.id==='canteen1'&&j===3&&!level){
            const u=len/2;
            trim(u,.125,1.73,4.12,.26,2.73,slate);
            for(const off of [-1.96,-.98,0,.98,1.96])trim(u+off,.28,1.72,.073,.077,2.69);
@@ -244,7 +245,7 @@ export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad,photos=false}
          for(let k=0;k<=count;k++)trim(k*bay,.19,height*.5,.29,.46,height);
          if(b.id==='canteen1'&&top)trim(len/2,.11,height+.88,len,.32,.28);
        }
-       if(!level&&j===front&&b.id!=='teach1'){
+       if(!level&&j===front&&b.id!=='teach1'&&!(photos&&b.id==='canteen1')){
          const u=(Math.floor((count-1)/2)+.5)*bay;
          trim(u,.12,1.29,2.83,.25,2.58,slate);
          for(const offset of [-1.32,0,1.32])trim(u+offset,.26,1.27,.09,.06,2.54);
@@ -920,6 +921,13 @@ export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad,photos=false}
    else if(b.id==='teach2'){
     const ring=i<2?courtWing:i<4?outline:[...outline.slice(0,7),[90.5,-47.18],[90.5,-28.41],...outline.slice(9)]
     parts.push(prism(local(ring),0,height))
+   }else if(photos&&b.id==='canteen1'&&!i){
+    // 首层沿两食堂间大路设两处凹入式门廊。门、雨篷及外下行梯在 dining.mjs 生成。
+    const [[X,Z],[x,z]]=outline.slice(2,4),len=hypot(X-x,Z-z)
+    const pt=(u,v)=>[x+((X-x)*u+(Z-z)*v)/len,z+((Z-z)*u-(X-x)*v)/len]
+    const recess=[...outline.slice(0,3)]
+    for(const u of [16.5,7.4])recess.push(pt(u+1.25,0),pt(u+1.25,-3.2),pt(u-1.25,-3.2),pt(u-1.25,0))
+    parts.push(prism(local(recess.concat(outline.slice(3))),0,height,false,[2,3,4,5,6,7,8,9,10]))
    }else if(b.id==='canteen2')diningFloor(b,i,height,parts)
    else if(b.id==='admin')officeFloor(b,i,height,parts)
    else if(['dorm-a','west-m','west-k'].includes(b.id))dormDetail(b,i,height,parts)

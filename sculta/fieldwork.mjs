@@ -1,3 +1,6 @@
+import {dining,diningPage} from './dining.mjs'
+import {lookout,lookoutPage} from './lookout.mjs'
+import {media,mediaPage} from './media.mjs'
 import {readFileSync} from 'node:fs'
 import {posix} from 'node:path'
 
@@ -46,6 +49,7 @@ export function positionFloors(scene,ref){
  }
  scene.materials[4].pbrMetallicRoughness.roughnessFactor=.42
 }
+import {characters} from './media.mjs'
 export function fieldwork({ref,sc,pts,solid,mat,box,slab,beam,rod,ring,cyl,ball,quad,poly,sign,veg,palms,roadY,roadZ,group}){
  const stone=mat(1,0xc4b8a6),tile=mat(2,0xefece5),wall=mat(14,0x978c7a),paving=mat(17,0xb7aea0)
  const metal=mat(4,0x8594a0),dark=mat(4,0x38454c),glass=mat(13,0x2d424b),lit=mat(16,0xffedba)
@@ -89,60 +93,6 @@ export function fieldwork({ref,sc,pts,solid,mat,box,slab,beam,rod,ring,cyl,ball,
    p[k]=(a-.13*b)*f;p[k+1]=min(.83,b*f);p[k+2]=e*f
   }
   solid(mat(18,c),{...g,p},[x,y,z],r,h,d)
- }
- // 天象厅.jpg、高一楼百步梯及天象厅 0–9 秒。按横向错缝三角板分带，极圈逐段减小板数。
- function planetarium(){
-  group('planetarium/0')
-  const R=6.56,cy=6.15,ra=6.03
-  cyl(tile,0,1.59,0,ra,3.18,64)
-  for(const [y,r,h,c] of [[.2,6.14,.39,stone],[3.09,6.29,.26,stone],[3.27,6.36,.14,tile],[3.39,6.15,.15,dark]]){
-   cyl(c,0,y,0,r,h,64)
-  }
-  const bands=[36,36,36,36,36,36,36,30,24,18,12,6,1]
-  let prev
-  const seam=mat(4,0x485056)
-  // 三角面与压条共用顶点。不同纬圈之间以最近的下一条经线为分缝。
-  function panel(a,b,c){
-   const [u,v,w]=b.map((x,i)=>x-a[i]),[d,e,f]=c.map((x,i)=>x-a[i])
-   let n=[v*f-w*e,w*d-u*f,u*e-v*d]
-   if(n[0]*a[0]+n[1]*(a[1]-cy)+n[2]*a[2]<0){[b,c]=[c,b];n=n.map(x=>-x)}
-   const l=hypot(...n)
-   if(l<.001)throw Error('天象厅分缝重叠')
-   n=n.map(x=>x/l)
-   const tone=pick([0xd1d2ce,0xc3c7c9,0xdce0dc,0xcacfd1,0xd7d9d8,0xc9cacc])
-   solid(mat(4,tone),{p:[...a,...b,...c],n:[...n,...n,...n],i:[0,1,2]})
-  }
-  for(const [j,m] of bands.entries()){
-   const lat=-.433+j*(PI/2+.433)/(bands.length-1)
-   const row=Array.from({length:m},(_,k)=>{
-    const a=tau*(k+.5*(j%2))/m
-    return [R*cos(lat)*cos(a),cy+R*sin(lat),R*cos(lat)*sin(a)]
-   })
-   if(m>1)for(let i=0;i<m;i++)rod(seam,row[i],row[(i+1)%m],.020,6)
-   if(prev){
-    let i=0,k=0,N=prev.length
-    while(i<N||m>1&&k<m){
-     const a=prev[i%N],b=row[k%m]
-     rod(seam,a,b,.018,6)
-     if(m===1||i<N&&(k===m||(i+.5+.5*((j-1)%2))/N<=(k+.5+.5*(j%2))/m)){
-      panel(a,b,prev[(++i)%N])
-     }else panel(a,b,row[(++k)%m])
-    }
-   }
-   prev=row
-  }
-  // 朝向红砖步道的入口、五步石阶和金属雨棚
-  box(dark,0,1.65,6,1.98,2.71,.2)
-  for(const s of [-1,1]){
-   box(glass,s*.45,1.64,6.12,.84,2.17,.08)
-   box(metal,s*.08,1.58,6.21,.045,.59,.048)
-   rail([s*1.22,.78,6.14],[s*1.22,.04,7.97],.92,2)
-   rod(dark,[s*1.17,3.11,5.94],[s*1.17,2.94,7.53],.032)
-  }
-  box(mat(4,0x8098a2),0,2.88,6.75,2.9,.105,1.66)
-  for(let i=0;i<5;i++)block(stone,0,.76-i*.15,6.21+.38*i,2.55,.79-i*.15,.391)
-  const a=-.447
-  sign('天象厅',0x302f30,6.08*sin(-a),2.54,6.08*cos(a),1.34,.412,a,'黑体')
  }
  // 观海平台下体艺馆.png、体艺馆.jpg。连续窗带在四层水平挑檐后退，顶面双向起拱。
  function gym(){
@@ -348,18 +298,122 @@ export function fieldwork({ref,sc,pts,solid,mat,box,slab,beam,rod,ring,cyl,ball,
   veg.push([-4.27,43.72,-29.04,10.4,4.26],[7.57,43.77,-28.56,9.22,3.86])
  }
 
+ function courtside(){
+  group('14 校训坡 · 红字与石垒')
+  const y=ref.areas.find(a=>a.id===12).ground+.18
+  characters('严谨朴实勤奋进取').forEach((g,i)=>{
+   const z=-17.08+5*floor(i/2)+1.76*(i%2)
+   solid(0xbc231b,g,[88.99,y+5.97,z],.354,.36,.45,[0,0,1],[0,1,0],[-1,0,0])
+   for(const s of [-1,1])box(dark,89.1,y+5.48,z+s*.29,.062,.77,.052)
+  })
+  const masonry=(x,z,Z,Y,n)=>{
+   for(let i=0;i<n;i++){
+    for(let a=z;a<Z-.07;){
+     const b=min(Z,a+.58+.68*rng())
+     box(mat(18,pick([0x747267,0x696963,0x86847a,0x625f59,0x8f8d83])),x-rng()*.035,Y-.36*(i+.5),(a+b)/2,.14,.345,b-a-.02)
+     a=b
+    }
+   }
+  }
+  masonry(88.52,-19.5,1.52,y+4.08,12)
+  masonry(89.25,-19.5,1.94,y+5.19,3)
+  hedge([88.89,y+4.19,-19.28],[88.89,y+4.19,1.3],.35,.38)
+  for(let i=0;i<62;i++){
+   const z=-19+20*rng(),h=.42+1.54*rng()
+   ball(mat(5,pick([0x44632c,0x3e5829,0x577434])),88.37,y+4.25-h/2,z,.17,h*.54,.15+rng()*.26,7)
+  }
+  group('21 球场侧路 · 蓝栏与麻石墙')
+  masonry(64.78,46.5,74.95,41.06,14)
+  block(stone,64.88,41.19,60.72,.47,.14,28.54)
+  const grade=z=>{
+   const t=max(0,min(1,(71-z)/26))
+   return 36+5.18*(t<.1?t*t/.18:t>.9?1-(1-t)**2/.18:(t-.05)/.9)
+  }
+  for(let i=0;i<142;i++){
+   const z=39+i*.25,Z=z+.25
+   const p=(x,v,d=0)=>[x,grade(v)+.034+d,v]
+   quad(mat(7,0x777571),p(59,z),p(59,Z),p(64.68,Z),p(64.68,z))
+   if(i%12<6)quad(0xe8bf62,p(61.91,z,.014),p(61.91,Z,.014),p(62.02,Z,.014),p(62.02,z,.014))
+   if(i%4===0&&z>=46&&z<72&&(z<63||z>=66))rail(p(59,z),p(59,z+1),1,3)
+  }
+  group('21 饶园侧门 · 折返步道')
+  const top=grade(64.5)+.046,low=33.895,mid=(top+low)/2
+  const deck=(x,X,z,Z,h,H)=>{
+   const pt=(s,v)=>[s,h+(H-h)*(v-z)/(Z-z),v]
+   quad(wall,pt(x,z),pt(x,Z),pt(X,Z),pt(X,z))
+   for(let i=0;i<Math.ceil((Z-z)*6);i++){
+    const a=z+i/6,b=min(Z,a+.164)
+    const face=(u,v)=>{let p=pt(u,v);p[1]+=.012;return p}
+    quad(mat(11,pick([0xa06c51,0x92614b,0x986249,0xaa7356])),face(x,a),face(x,b),face(X,b),face(X,a))
+   }
+   for(const u of [x,X]){
+    beam(stone,pt(u,z),pt(u,Z),.12,.12)
+    quad(wall,pt(u,z),pt(u,Z),[u,33.6,Z],[u,33.6,z],true)
+   }
+  }
+  deck(52,57.44,53,55,mid,mid)
+  for(const [x,X,H] of [[52,54.65,low],[54.79,57.44,top]]){
+   deck(x,X,55,63,mid,H)
+   for(const u of [x,X])rail([u,mid,55],[u,H,63])
+  }
+  deck(54.79,59.04,63,66,top,top)
+  deck(49.3,54.65,63,66,low,low)
+  for(const [a,b] of [[[52,mid,55],[52,mid,53]],[[52,mid,53],[57.44,mid,53]],[[57.44,mid,53],[57.44,mid,55]],[[57.44,top,63],[59,top,63]],[[54.79,top,63],[54.79,top,66]]])rail(a,b)
+  block(wall,56.92,top-.04,67.07,4.26,4,2.14)
+  deck(54.79,59.05,66,68.14,top,top)
+  rail([54.79,top,68.14],[59,top,68.14])
+  rail([58.9,top,66],[58.9,top,68.14])
+  for(let i=0;i<19;i++)block(stone,54.635-.31*i,top-(top-low)*i/19,67.07,.312,top-low+.1,2.14)
+  for(const z of [66,68.14])rail([54.79,top,z],[48.9,low,z])
+  block(paving,48.1,low,65.57,1.67,.32,5.24)
+  block(paving,51.19,low,57.41,1.62,.33,13.52)
+  for(const [x,z,h,r] of [[49.4,59,9,2.6],[46.9,66.9,7.5,2.45],[57.2,51,8,2.6],[60,-24,9,3.5],[81,-26.3,8.7,3.5],[84,2.7,8,2.45],[64,36.8,9,2.5]]){
+   const Y=x<58?33.84:z<0?39:39.47
+   cyl(stone,x,Y+.06,z,.93,.18,24)
+   cyl(grass,x,Y+.16,z,.83,.04,24)
+   veg.push([x,Y,z,h,r])
+  }
+  group('21 高二楼前 · 花径与路灯')
+  group('10 球场周边 · 乔木外枝')
+  for(const [x,y,z,h,r] of veg){
+   if(x<45||x>98||z< -44||z>69||r<2||h<5)continue
+   cyl(0xd5d3c0,x,y+.52,z,h*.038,1.09,9)
+   for(let j=0;j<22;j++){
+    const a=2.4*j+x,d=r*(.73+.44*rng()),k=r*(.19+.31*rng())
+    const p=[x+d*cos(a),y+h*(.57+.32*rng()),z+d*sin(a)]
+    rod(0x584336,[x+.38*d*cos(a),y+h*.54,z+.38*d*sin(a)],p,.044,6)
+    ball(mat(5,pick([0x477436,0x507e39,0x658848,0x396934])),...p,k,k*.74,k*.93,8)
+   }
+  }
+  group('21 高二楼前 · 球灯')
+  for(const [x,z] of [[60,-22],[80.6,-24.4],[50.6,62.5]])glow(x,x<55?33.86:39,z,true)
+  group('teach2/3')
+  characters('立德树人办人民满意的教育').forEach((g,i)=>{
+   const z=-46.5+i*1.09+(i>=4?.38:0)+65.5
+   solid(0xa92521,g,[-5.24,4.73,z],.26,.28,.35,[0,0,1],[0,1,0],[-1,0,0])
+   for(const s of [-1,1])box(dark,-5.13,4.34,z+s*.19,.034,.84,.034)
+  })
+  for(let j=0;j<4;j++){
+   group('teach2/'+j)
+   for(let i=0;i<6;i++){
+    const x=-5+.21*abs(i-2.5),z=19.9+i*3.12
+    if(j)for(const h of [.89,1.06])box(metal,x,h,z,.063,.044,3.13)
+    box(tile,x+.1,j<2?1.94:1.59,z-1.56,.44,j<2?3.88:3.18,.36)
+   }
+  }
+ }
  function terrace(){
   group('21 排球场上廊 · 石砌花墙')
   // 外廊贴近排球场看台，北端在旋梯口折入，南端斜接篮球场。
   // 旧路面上加一层顺坡深灰面层，横向入口不断开。
-  const surface=[[103,-20,48.13],[103,-9,47.25],[96.4,-9,47.25],[96.4,14,45.41],[96.4,29,44.52],[103,36,44.1],[103,49,43.98]]
+  const surface=[[103,-20,48.13],[103,-9,47.25],[94.98,-9,47.25],[94.98,14,45.41],[94.98,29,44.52],[103,36,44.1],[103,49,43.98]]
   for(let i=1;i<surface.length;i++){
    const [x,z,h]=surface[i-1],[X,Z,H]=surface[i],a=atan2(Z-z,X-x)
    const at=(t,s)=>[x+(X-x)*t-s*1.51*sin(a),h+(H-h)*t+.049,z+(Z-z)*t+s*1.51*cos(a)]
    quad(mat(17,0x817d75),at(0,-1),at(0,1),at(1,1),at(1,-1))
    if(i!==3&&i!==surface.length-1)cyl(mat(17,0x817d75),X,H+.013,Z,1.505,.09,24)
   }
-  for(const [X,a,b,y,Y] of [[96.4,-9,14,47.25,45.41],[96.4,14,21.95,45.41,44.94],[96.4,26.1,29,44.69,44.52],[103,38,49,44.08,43.98]]){
+  for(const [X,a,b,y,Y] of [[94.98,-9,14,47.25,45.41],[94.98,14,21.95,45.41,44.94],[94.98,26.1,29,44.69,44.52],[103,38,49,44.08,43.98]]){
    const top=z=>y+(Y-y)*(z-a)/(b-a)
    const n=ceil((b-a)/1.36)
    for(let j=0;j<n;j++){
@@ -372,7 +426,14 @@ export function fieldwork({ref,sc,pts,solid,mat,box,slab,beam,rod,ring,cyl,ball,
       if(v<t-.15)box(mat(18,pick([0xa3998c,0x958777,0x887e73,0xb0a38f])),X+1.595,v,z,.089,.372,w-.024)
      }
      block(stone,X+2.33,t+.11,z,1.78,.21,w+.008)
-     block(grass,(X+3.2+108.94)/2,t-.02,z,108.94-X-3.2,8,w+.01)
+     // 按七一广场全景，花墙上方为连续草坡，坡顶接柏油路。
+     const verge=Z=>Z<20?108.54:108.54+.62*(Z-20)
+     const bank=(Z,k)=>[k?verge(Z):X+3.11,k?min(49.55,49.55-.1*max(0,Z-30)):min(49.49,top(Z)+2.46),Z]
+     const l=z-w/2,r=z+w/2
+     if(X<100){
+      quad(grass,bank(l,0),bank(r,0),bank(r,1),bank(l,1),true)
+      for(const v of [l,r])if(v===l&&j===0||v===r&&j===n-1)quad(wall,bank(v,0),bank(v,1),[verge(v),38,v],[X+3.11,38,v],true)
+     }else block(grass,107.18,t-.02,z,2.05,8,w+.01)
     }
     block(stone,X-1.71,h+.34,z,.47,6,w+.008)
     if(j%5===2)glow(X-1.73,h+.37,z,true)
@@ -383,18 +444,43 @@ export function fieldwork({ref,sc,pts,solid,mat,box,slab,beam,rod,ring,cyl,ball,
    hedge(p(a,-1.74,.34),p(b,-1.74,.34),.37,.92)
    rail(p(a,-1.74,.31),p(b,-1.74,.31))
   }
-  rail([94.66,47.56,-9],[94.66,47.56,-10.52])
-  rail([94.66,47.56,-10.52],[101.34,47.56,-10.52])
-  rail([94.66,44.81,29],[100,44.39,34.68])
-  rail([97.96,44.59,28.53],[104.51,44.14,35.36])
-  for(const [x,z,y] of [[106.5,-5,49.2],[103,7,47.87],[106.5,17.7,47.6],[106,31,46.1],[91.72,28,40.3],[91.51,5.74,40.1],[91.72,-5,40.2]])veg.push([x,y-1,z,9.55+rng()*3,x<93?2.12:3.62])
-  group('22 观海平台 · 梦之谷')
-  block(grass,145.82,42.14,-151.32,3.37,.15,4.11)
-  rock(145.65,42.87,-152.22,.85,1.91,.72,0xada091)
-  glow(147.98,42.07,-146.59)
-  rock(134.7,42.49,-144.39,2.36,1.78,1.25)
-  hedge([132.61,42.07,-144.41],[136.5,42.07,-144.41],.5,.38,true)
-  sign('梦之谷',0x972821,134.62,42.89,-145.69,2.12,.644,PI)
+  // 球场边墙与围网之间留出低位通道，花墙顺着梯口断开。
+  block(paving,87.12,38.883,-8.91,2.94,6.51,21.35)
+  for(const [a,b] of [[2.08,6.66],[10.37,13.96],[19.82,20.45],[25.84,29.06]]){
+   const top=z=>z<14?46.53-.08*z:45.41-.0595*(z-14)
+   const n=ceil((b-a)/1.1)
+   for(let k=0;k<n;k++){
+    const z=a+(k+.5)*(b-a)/n,w=(b-a)/n,y=top(z)
+    block(wall,92.33,y-.06,z,1.8,9,w+.005)
+    block(grass,92.33,y,z,1.8,.13,w+.005)
+    for(let i=0;i<10;i++)box(mat(18,pick([0x867d6e,0x958a7b,0x716f62])),91.4,y-.27-i*.48,z,.1,.457,w-.02)
+   }
+   hedge([91.68,top(a),a],[91.68,top(b),b],.36,.51)
+  }
+  rail([93.26,47.56,-9],[93.26,47.56,-10.52])
+  rail([95.68,47.56,-10.52],[101.34,47.56,-10.52])
+  // 校训左侧，低位通道沿梯背留出旋梯入口。
+  const foot=38.871,landing=42.61,upper=47.295
+  function flight(x,z,X,Z,h,H,n,w){
+   const dx=(X-x)/n,dz=(Z-z)/n
+   for(let k=0;k<n;k++){
+    const v=h+(H-h)*(k+1)/n,u=x+dx*(k+.5),r=z+dz*(k+.5)
+    block(stone,u,v,r,dx?dx+.005:w,dz&&k<6?.46:v-foot+.23,dz?dz+.005:w)
+    block(tile,u-dx*.44,v+.006,r-dz*.44,dx?.036:w,.024,dz?.036:w)
+   }
+   for(const s of [-1,1]){
+    const a=dz?s*w*.49:0,b=dx?s*w*.49:0
+    rail([x+a,h+.09,z+b],[X+a,H+.09,Z+b])
+   }
+  }
+  flight(85.7,-21.53,93.39,-21.53,foot,landing,22,1.78)
+  block(wall,94.51,landing,-21.53,2.24,4.1,1.78)
+  rail([93.39,landing,-22.41],[95.63,landing,-22.41])
+  rail([95.63,landing,-22.41],[95.63,landing,-20.64])
+  flight(94.51,-20.64,94.51,-10.52,landing,upper,28,2.24)
+  rail([93.26,44.81,29],[100,44.39,34.68])
+  rail([96.54,44.59,28.53],[104.51,44.14,35.36])
+  for(const [x,z,y] of [[106.5,-5,49.2],[103,7,47.87],[106.5,17.7,47.6],[106,31,46.1],[90.15,29.8,40.3],[90.22,2.86,41.3]])veg.push([x,y-1,z,9.55+rng()*3,x<93?2.12:3.62])
  }
  function residence(){
   const b=ref.buildings.find(b=>b.id==='sept3')
@@ -453,6 +539,20 @@ export function fieldwork({ref,sc,pts,solid,mat,box,slab,beam,rod,ring,cyl,ball,
  // 球场临主阶的一侧，黄、红、绿三旗。五星位置采用 30 × 20 格。
  function flags(){
   group('07 升旗台 · 国旗与校旗')
+  // 高三楼全景中的球场端部行道树和广场两侧弧形树池。
+  for(let x of [68.18,81.79,95.27]){
+   cyl(stone,x,41.29,40.88,.85,.22,20)
+   cyl(grass,x,41.41,40.88,.76,.13,20)
+   veg.push([x,40.89,40.88,10.32,4.27])
+  }
+  for(const s of [-1,1]){
+   const z=80+s*12.05
+   block(stone,111.25,44.155,z,10.85,.19,2.64)
+   block(grass,111.25,44.19,z,10.66,.08,2.41)
+   hedge([106.1,44.18,z-s*1.05],[116.4,44.18,z-s*1.05],.33,.416)
+   hedge([116.47,44.18,z],[118.65,44.18,z-3*s],.52,.53)
+   veg.push([115.28,44,z,7.76,2.56])
+  }
   const silver=mat(4,0xe1e2e1),gold=0xffe037
   block(stone,76.5,41.32,73.74,6.55,.17,1.19)
   for(let i=-1;i<=1;i++){
@@ -552,6 +652,18 @@ export function fieldwork({ref,sc,pts,solid,mat,box,slab,beam,rod,ring,cyl,ball,
  function hall(){
   group('hall/0')
   const ash=0xc9b8b0,cream=0xe4d9cd,gray=0x998d85
+  // 侧廊菱形透空花窗，外挑腰线和深灰色瓦檐
+  for(let i=0;i<10;i++){
+   const x=-18+4*i
+   for(let k=0;k<5;k++)for(const s of [-1,1]){
+    const u=x-1.62+k*.81
+    for(const t of [-1,1])beam(cream,[u,8.42+.56*t,-10.58],[u+.393*s,8.42,-10.58],.082,.126)
+   }
+  }
+  for(const s of [-1,1]){
+   box(cream,0,8.99,10.55*s,40.8,.18,.32)
+   box(0x434649,0,9.32,11.3*s,41.37,.26,.43)
+  }
   const B=(c,x,y,z,w,h,d)=>box(c,x-72.5,y,z-102.5,w,h,d)
   for(const s of [-1,1]){
    const x=72.5+s*20.08
@@ -627,147 +739,32 @@ export function fieldwork({ref,sc,pts,solid,mat,box,slab,beam,rod,ring,cyl,ball,
   for(let i=0;i<13;i++)B(i?metal:red,51.38,2.39-i*.084,92.14,.03,.029,i%4?.99:.75)
   for(let s of [-1,1])B(metal,51.55,1.33,92.14+s*.77,.1,2.7,.11)
  }
- // 高三楼、仲和堂与两座食堂间的高差。两部楼梯分属不同标高的下坪。
- function foodSteps(){
-  group('25 仲和堂后巷 · 大石阶')
-  const high=43.96,mid=38.62,low=36.93
-  const tread=mat(18,0xa39687),coping=mat(1,0xd5cab8)
-  // 朝 +Z 下行，栏杆分段跟随踏面和休息坪。
-  function steps(x,w,z,top,bottom,n,run,flights,rest,edges){
-   const dh=(top-bottom)/(flights*n)
-   for(let j=0;j<flights;j++){
-    let h=top-j*n*dh
-    for(let k=0;k<n;k++){
-     const y=h-(k+1)*dh,v=z+k*run
-     block(wall,x,y-.101,v+run/2,w,9,run+.002)
-     block(mat(18,pick([0xb7a994,0xb1a490,0xc2b39f,0xa99e90])),x,y,v+run/2,w,.14,run+.002)
-     block(coping,x,y+.004,v+run-.031,w,.054,.063)
-     for(let s of [-1,1])block(gray,x+s*w*.466,y+.041,v+run/2,.166,.31,run+.002)
-     for(let i=1;i<4;i++)box(gray,x+w*(i/4-.5)+(k%2?.27:0),y+.002,v+.5*run,.012,.007,run-.07)
-    }
-    const end=z+run*n,H=h-n*dh
-    for(const s of edges){
-     const X=x+s*w*.467
-     rail([X,h,z],[X,H,end])
-     if(j<flights-1)rail([X,H,end],[X,H,end+rest])
-    }
-    z=end
-    if(j<flights-1){
-     block(tread,x,H,z+rest/2,w,8.85,rest+.002)
-     z+=rest
-    }
-   }
-   return z
-  }
-  const gray=0x817666
-  // 主阶与礼堂之间为底层通道，沿山墙向第一食堂延伸。
-  block(paving,84.65,35.988,88.62,25.33,6.07,7.15)
-  block(paving,70.73,35.975,89.15,7.45,5,5.91)
-  const alley=(x,z)=>[x,35.986+.95*(z-89)/26,z]
-  quad(paving,alley(93.47,89),alley(93.47,115),alley(97.36,115),alley(97.36,89))
-  for(let j=0;j<26;j++)block(wall,95.41,alley(95.41,89+j)[1]-.027,89.5+j,3.89,6.1,1.004)
-  for(let j=0;j<5;j++)rock(83.1+1.75*j,36.27,86.33,1,.95+.43*rng(),.78)
-  hedge([74,36.04,86.31],[92.47,36.04,86.31],.65,.88)
-  veg.push([78,35.86,86.29,7.85,3.26],[90.32,35.88,86.28,9.31,3.58])
-  // 平台在地图等高线之间补齐，入口由同一层铺地衔接两处梯脚。
-  block(paving,47.98,35.974,101.38,9.12,6.09,28.64)
-  block(paving,58.51,35.967,89.37,15.94,6.16,5.7)
-  block(paving,61.23,35.977,114.98,18.75,6,3.86)
-  rail([43.46,35.97,97.5],[43.46,35.97,113.45])
-  hedge([43.83,36,98.12],[43.83,36,112.86],.31,.51,true)
-  block(paving,95.12,36.919,118,4.12,7.54,3.73)
-  block(tread,97.94,36.898,118.23,2.14,7.25,4.13)
-  block(grass,101.2,36.58,119.62,4.48,5.6,5.91)
-  hedge([99.7,36.53,117.2],[99.7,36.53,121.34],.48,.62,true)
-  rail([99.01,36.91,116.72],[99.01,36.91,120.22])
-  // 上口与高三楼平台平齐，左手是后巷，右手石墙在梯脚转角。
-  block(paving,99.68,44,87.84,4.75,9.1,5.34)
-  rail([97.37,44,85.23],[97.37,44,90.5])
-  rail([97.37,44,85.23],[101.96,44,85.23])
-  const end=steps(99.68,4.73,90.5,44,low,14,.397,3,1.65,[-1])
-  block(tread,99.64,low,(end+113.6)/2,4.88,6,113.6-end+.02)
-  block(paving,104.31,high,100.3,4.65,9.5,18.45)
-  block(paving,119.41,high,107.51,30.61,8.75,4.03)
-  // 楼脚种植槽与栏杆
-  for(const [a,b] of [[90.52,95.34],[95.34,105.61],[105.61,109.43]]){
-   rail([102.22,high+.17,a],[102.22,high+.17,b])
-   block(stone,102.64,high+.22,(a+b)/2,1.16,.34,b-a)
-   hedge([102.72,high+.19,a],[102.72,high+.19,b],.45,.54,b<96)
-  }
-  veg.push([103.32,43.68,96.7,6.13,1.92],[103.47,43.62,104.34,6.7,2.05])
-  function stoneWall(a,b,top,base){
-   const [x,z]=a,[X,Z]=b,L=hypot(X-x,Z-z),A=atan2(Z-z,X-x)
-   const at=(u,y)=>[x+u*cos(A),y,z+u*sin(A)]
-   const n=ceil(L/1.02)
-   for(let j=0;j<ceil((top-base)/.408);j++)for(let k=0;k<n+j%2;k++){
-    const u=max(0,k-.5*(j%2)),v=min(n,k+1-.5*(j%2))
-    box(mat(18,pick([0x887b68,0x7e7768,0x999184,0x8d816e,0x9c907d])),...at((u+v)*L/(2*n),top-.32-j*.408),L*(v-u)/n-.018,.395,.18+rng()*.045,A)
-   }
-   box(tread,...at(L/2,top-.081),L+.131,.162,.32,A)
-  }
-  stoneWall([102.06,90.69],[102.06,109.49],high,low-.3)
-  stoneWall([97.29,85.25],[97.29,90.49],44,35.68)
-  group('26 第二食堂 · 转角石台与侧梯')
-  const deck=[[102.04,109.45],[117.16,109.45],[117.16,116.47],[114.73,118.65],[106.97,118.65],[102.04,112.91]]
-  poly(wall,deck,high-.11,9.3)
-  poly(mat(15,0x6b6658),deck,high,.123)
-  for(let i=0;i<deck.length;i++){
-   const a=deck[i],b=deck[(i+1)%deck.length]
-   stoneWall(a,b,high+.114,i?mid-.38:high-.3)
-   rail([a[0],high+.12,a[1]],[b[0],high+.12,b[1]])
-  }
-  for(const [x,z] of [[106.2,112],[114.7,115.33]]){
-   block(0x918a7b,x,44.19,z,1.22,.29,1.03)
-   block(stone,x,44.27,z,1.35,.137,1.15)
-  }
-  for(let x of [105.51,113.91])beam(gray,[x,44.014,109.58],[x,44.014,118.5],.054,.046)
-  for(let j=0;j<4;j++)beam(0x749c90,[102.04,40.86,111.09+j*.77],[100.88,40.43,111.09+j*.77],.8,.11)
-  for(const z of [110.8,113.59])beam(metal,[102.06,39.82,z],[100.91,40.39,z],.056)
-  const bottom=steps(118.57,2.81,109.49,high,mid,16,.308,2,1.23,[-1,1])
-  block(paving,114.17,mid+.015,(bottom+124.17)/2,12.87,6.4,124.17-bottom)
-  // 廊下的蓝绿色雨篷和白色钢肋。
-  for(let j=0;j<12;j++){
-   const p=(u,v)=>[115.46+u*5.02,42.718+sin(v*PI/12)*.365,129.52+v*.205]
-   quad(mat(4,0x73969d),p(0,j),p(0,j+1),p(1,j+1),p(1,j),true)
-   for(let i=0;i<=5;i++)beam(metal,p(i/5,j),p(i/5,j+1),.042,.054)
-  }
-  // 食堂弧廊入口前的两段踏面和窄花槽
-  for(let j=0;j<6;j++){
-   const x=111.2+j*.38,h=mid+.17*(j+1)
-   for(const z of [123.94,127.25]){
-    block(gray,x,h+.19,z,.381,.38,.35)
-    block(grass,x,h+.24,z,.38,.13,.31)
-    ball(jade,x,h+.32,z,.196,.22,.21,8)
-   }
-  }
-  for(const z of [126.99,127.51])rail([111.03,mid,z],[113.29,39.64,z],.89,2)
-  // 高处红砖庭院和树池紧贴第二食堂弧廊。
-  block(wall,127.04,high-.12,113.19,14.15,8.83,7.45)
-  block(mat(11,0xae715a),127.04,high,113.19,14.15,.123,7.45)
-  for(let i=0;i<38;i++)box(0x88523c,127.04,high+.002,109.57+i*.195,14.12,.007,.012)
-  for(const [x,z] of [[123.32,113.7],[130.56,113.58]]){
-   block(stone,x,44.21,z,2.76,.27,2.48)
-   block(grass,x,44.224,z,2.5,.113,2.26)
-   veg.push([x,43.81,z,8.15,3.36])
-  }
-  for(const [a,b] of [[[120.04,109.54],[120.04,116.84]],[[120.04,116.84],[134.02,116.84]],[[134.02,116.84],[134.02,109.54]]]){
-   stoneWall(a,b,high+.08,mid-.31)
-   rail([a[0],high+.08,a[1]],[b[0],high+.08,b[1]])
-  }
-  for(const [a,b] of [[[102.03,116.7],[102.03,122.44]],[[102.03,122.44],[105.86,125.64]]]){
-   stoneWall(a,b,mid,low-2)
-   rail([a[0],mid,a[1]],[b[0],mid,b[1]])
-  }
- }
  // 行政楼旁校道沿着高三楼东侧绕到食堂。转弯处采用相邻路段的角平分线收口。
  function asphalt(){
   group('27 行政楼至第三教学楼 · 柏油路')
   const path=[[113,-24,48.64],[111,-18,48.64],[111,-8,49.6],[111,20,49.6],[113.6,22,49.6],[113.6,24,49.6],[115,27,49.6],[119,29,49.6],[119,37,49.6],[126,42,49.12],[138,45,49.39],[146.95,50,49.32],[146.95,66,47.91],[143.2,72,47.38],[143.2,76,47.38],[143.2,82.7,47.38],[144.2,85.4,47.24],[147.1,89.55,47.03],[152,90.15,46.5],[156.6,90.85,46.02],[158.9,92.2,46.02],[159.7,95,46.02],[159.7,101,45.3],[158.3,104.4,44.93],[155.3,106.8,44.66],[150.5,107.5,44.36],[143,107.5,43.96],[135,107.5,43.96]]
-  const tar=mat(17,0x515456),rim=mat(1,0xacaaa1),n=path.length
+  for(const [x,z] of [[107.27,-4],[107.27,8],[107.27,18],[125,39],[134,41.7],[141,48.93]]){
+   const y=z<25?49.56:z<41?49.14:49.32
+   cyl(stone,x,y+.025,z,1.26,.29,20)
+   cyl(grass,x,y+.049,z,1.143,.24,20)
+   veg.push([x,y-.25,z,8.39,2.84])
+   for(let j=0;j<10;j++)ball(jade,x+.97*sin(tau*j/10),y+.28,z+.97*cos(tau*j/10),.38,.28,.38,7)
+  }
+  hedge([108,49.55,-6.5],[108,49.55,19.8],.4,.49,true)
+  // 在教学楼背后与弯道之间按道路标高铺设缓坡，端头接两侧挡墙。
+  const lip=[[120.9,37.3,49.55],[126.7,40.31,49.13],[137.9,42.8,49.29],[143.6,46.21,49.29]]
+  for(let i=1;i<lip.length;i++){
+   const a=lip[i-1],b=lip[i]
+   const ramp=([x,z,y],v)=>[x,y-(y-43.91)*v,z+(53.36-z)*v]
+   for(let j=0;j<6;j++)quad(grass,ramp(a,j/6),ramp(a,(j+1)/6),ramp(b,(j+1)/6),ramp(b,j/6),true)
+   hedge(ramp(a,.29),ramp(b,.29),.49,.62,true)
+   veg.push([...ramp(a,.58),7.2,2.39])
+  }
+  const tar=mat(7,0x434549),rim=mat(1,0xacaaa1),n=path.length
   const a=path.slice(1).map(([x,z],i)=>atan2(z-path[i][1],x-path[i][0]))
   const line=path.map(([x,z,y],i)=>{
    const A=a[max(0,i-1)],B=a[min(n-2,i)],d=atan2(sin(B-A),cos(B-A)),ang=A+d/2
-   const w=(i<7?1.81:i===11||i===12?1.24:i<13?1.59:1.89)/cos(d/2)
+   const w=(i<7?2.44:i===11||i===12?1.24:i<13?2.12:1.89)/cos(d/2)
    return (s,h)=>[x-w*s*sin(ang),y+h,z+w*s*cos(ang)]
   })
   for(let i=1;i<n;i++){
@@ -822,9 +819,11 @@ export function fieldwork({ref,sc,pts,solid,mat,box,slab,beam,rod,ring,cyl,ball,
  }
  for(let i=veg.length-1;i>=0;i--){
   const [x,,z]=veg[i]
-  if(x>91&&x<109&&z> -16&&z<40||x>42&&x<53&&z>89&&z<115||x>93&&x<101&&z> -181&&z< -129||x>97&&x<103&&z>85&&z<116||x>31&&x<47&&z>56&&z<72)veg.splice(i,1)
+  if(x>89&&x<109&&z> -16&&z<40||x>42&&x<53&&z>89&&z<115||x>93&&x<101&&z> -181&&z< -129||x>97&&x<103&&z>85&&z<116||x>31&&x<47&&z>56&&z<72)veg.splice(i,1)
  }
- planetarium();gym();teachingWalk();familyGarden();garden();terrace();residence();landscape();asphalt();foodSteps();hall();rao();flags()
+ const ctx={ref,sc,pts,solid,mat,box,slab,beam,rod,ring,cyl,ball,quad,poly,sign,veg,palms,roadY,roadZ,group,block,rail,glow,hedge,rock,rng,pick,stone,tile,wall,paving,metal,dark,glass,lit,grass,jade,red}
+ gym();teachingWalk();familyGarden();garden();terrace();residence();landscape();asphalt();dining(ctx);hall();rao();flags();lookout(ctx);media(ctx)
+ courtside()
 }
 const views=[
  {name:'天象厅',eye:[104.66,47.47,-125.2],target:[86.4,41.62,-138.7],portraitEye:[108,51,-117],portraitFov:58},
@@ -833,9 +832,11 @@ const views=[
  {name:'体艺馆',eye:[123,61,-159],target:[163,30,-202.5],portraitEye:[103,74,-140],portraitFov:62},
  {name:'亲子园',eye:[12,34.52,83.4],target:[32,33.76,86.9]},
  {name:'竞生园',eye:[24.1,48.6,-18.5],target:[8,44.29,-29.52]},
- {name:'球场上廊',eye:[96.57,47.43,19.5],target:[96.36,47.74,-7]},
+ {name:'球场上廊',eye:[94.97,47.56,19.5],target:[94.84,47.72,-7]},
  {name:'饶园',eye:[38.5,35.39,81.1],target:[39,35.82,61.15],portraitEye:[37.9,35.6,85.2],portraitFov:69,portraitTarget:[38.47,35.76,62]},
  {name:'仲和堂',eye:[43.8,38.37,84.4],target:[53.07,40.54,99],portraitEye:[44.54,38.18,85.6],portraitTarget:[52.1,40.04,99.37],portraitFov:66},
+ {name:'食堂前坪',eye:[97,58,111],target:[106.5,37.7,126],portraitFov:70},
+ {name:'第一食堂',eye:[109.55,46.5,123.34],target:[103.83,38.2,130.12],portraitEye:[113,52,119],portraitFov:70},
  {name:'食堂侧梯',eye:[78,82,123],target:[108,42.5,105],portraitEye:[85,106,132],portraitFov:64},
  {name:'高三楼前球场',eye:[64,49.25,90],target:[82,48.15,67],portraitEye:[56,54.4,97],portraitFov:58},
  {name:'九三楼（校长楼）',eye:[24,62,-37],target:[-9.5,53.56,-54.7],portraitEye:[36,73,-25],portraitFov:59}
@@ -851,6 +852,17 @@ export function photoPage(source,payload,ref){
   if(a<0||b<0)throw Error('缺少场景段 '+start+' / '+end)
   source=source.slice(0,a)+insert+source.slice(b)
  }
+ edit('if(i===16){m.emissive','if(i===20){m.transparent=true;m.opacity=.25;m.depthWrite=false;m.roughness=.24}if(i===16){m.emissive')
+ edit('spiral={x:98,z:-15,r:2.6','spiral={x:98.62,z:-15,r:1.95')
+ edit('Math.abs(x-100.6)<.01','Math.abs(x-spiral.x-spiral.r)<.01')
+ edit('radius+2.34*p.getX(k)','radius+1.72*p.getX(k)')
+ edit('radius-1.08,radius+1.08','radius-.81,radius+.81')
+ edit('1.49,1.49,spiral.top','1.115,1.115,spiral.top')
+ edit('[87,-21,C],[98,-21,C],[98,-19,C]','[87,-20.12,C],[98.62,-20.12,C],[98.62,-19,C]')
+ cut("if(b.id==='teach2'&&i===3)lettering","\n")
+ cut("for(const [i,pair] of ['严谨'","const netX=85.46")
+ edit('ease((x-47.5)/11.5)','ease((x-47.5)/11.5)*(1-ease((z-43)/6)*ease((72-z)/3)*(1-ease(x-58)))')
+ cut('for(let j=0;j<11;j++)for(let k=0;k<28;k++)\n          box(dark,64.95','// 西校区平台')
  cut('rock(0xb3a28b,35.5',"labelAnchors.push({name:'饶园'")
  cut("if(b.id==='hall')lettering(mesh,", "\n")
  cut('box(steps,120,upper-4,106.8','for(let j=0;j<6;j++){\n          const y=lerp(lower,floor')
@@ -878,14 +890,19 @@ export function photoPage(source,payload,ref){
       'route(3,[90,-127,36],[90,-128,35.95]);')
  edit('route(2.8,[95.27,-142,36-1.95*10/36],[101,-142,35.7]', 'route(2.8,[99.94,-142,40.18],[101,-142,40.13]')
  edit('route(3,[116,-125,39.7]', 'route(2.8,[99.95,-130.5,40.18],[116,-130.5,39.7]);\n      route(3,[116,-125,39.7]')
- edit('[103,-20,48.13],[103,14,45.41],[103,36,44.1]', '[103,-20,48.13],[103,-9,47.25],[96.4,-9,47.25],[96.4,14,45.41],[96.4,29,44.52],[103,36,44.1]')
- edit('route(3.1,[103,24,44.815],[111.6,24,49.6]', 'route(3.1,[96.4,24,44.815],[98.25,24,44.815],[111.6,24,49.6]')
- edit('route(2.8,[103,24,44.815],[100,24,44.815]', 'route(2.8,[96.4,24,44.815],[94.81,24,44.815]')
+ edit('[103,-20,48.13],[103,14,45.41],[103,36,44.1]', '[103,-20,48.13],[103,-9,47.25],[94.98,-9,47.25],[94.98,14,45.41],[94.98,29,44.52],[103,36,44.1]')
+ edit('route(3.1,[103,24,44.815],[111.6,24,49.6]', 'route(3.1,[94.98,24,44.815],[96.83,24,44.815],[111.6,24,49.6]')
+ edit('route(2.8,[103,24,44.815],[100,24,44.815]', 'route(2.8,[94.98,24,44.815],[91.18,24,44.815]')
+ edit('[91.18,24,44.815],[92,17,41.95]', '[91.18,24,44.815],[89.44,17,41.95]')
  edit('[146.7,50,49.32],[146.7,66,47.91]','[146.95,50,49.32],[146.95,66,47.91]')
+ edit('![115.77,157.23,183.42,140.8,111.47,99.91,123.01]', '![115.77,157.23,183.42,140.8,111.47,99.91,123.01,100.49,100.55,106.72,143.2,96.34]')
+ edit('const resolution = lowPower ? 112 : terrain.resolution;', 'const resolution = lowPower ? 160 : 252;')
+ edit('const canPlant = (x, z) =>','const canPlant = (x, z) => !(x>84&&x<116&&z> -21&&z<40) &&')
  const clear='!(x>77&&x<136&&z> -179&&z< -128)&&!(x> -9&&x<52&&z> -60&&z< -22)&&!(x>6&&x<47&&z>72&&z<100)&&!(x>90&&x<110&&z> -16&&z<49)&&!(x>42&&x<54&&z>87&&z<116)&&!(x>94&&x<136&&z>84&&z<125)&&!(x>31&&x<48&&z>56&&z<72)'
  edit('const canPlant = (x, z) =>','const canPlant = (x, z) => '+clear+' &&')
  edit('const y = landscapeHeight(x, z) + 0.25;','const y = 36.83;')
- edit('const lowered=Math.min(height,',`if(x>89&&x<108&&z>88&&z<128)height=Math.min(height,35.34);
+ edit('const lowered=Math.min(height,',`if(x>85&&x<98&&z>7&&z<31)height=Math.min(height,38.5);
+        if(x>89&&x<108&&z>88&&z<128)height=Math.min(height,35.34);
         if(x>104&&x<143&&z>102&&z<129)height=Math.min(height,37.67);
         if(x>40&&x<70&&z>85&&z<122)height=Math.min(height,35.1);
         if(x> -9&&x<19&&z> -40&&z< -22)height=Math.min(height,40.9);
@@ -896,6 +913,7 @@ export function photoPage(source,payload,ref){
         const lowered=Math.min(height,`)
  edit('else if(![\'teach3\',\'library\'].includes(b.id))',`else if(b.id==='gym')foundations.push(prism(outline,ground-9,9,true));
           else if(!['teach3','library'].includes(b.id))`)
+ source=mediaPage(lookoutPage(diningPage(source)))
  const marker=/<script id="sculta-zone" type="application\/octet-stream">[^<]*<\/script>/
  if(!marker.test(source))throw Error('缺少 Sculta 嵌入点')
  return source.replace(marker,()=>'<script id="sculta-zone" type="application/octet-stream">'+payload+'</script>')

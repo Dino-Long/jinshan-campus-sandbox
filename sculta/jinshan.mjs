@@ -37,6 +37,7 @@ function sc(code){
 let group='',batches=new Map(),instances=0
 const materialNames=['哑光','花岗岩','浅色面砖','玻璃','金属','绿植','铺地','沥青','水面','题字','树皮','红砖','球场','深色玻璃','挡墙','瓦面','桥灯','广场石板','风化花岗岩','球场面层']
 const RGB=c=>[(c>>16&255),(c>>8&255),c&255], tint=(c,f)=>RGB(c).reduce((a,v)=>(a<<8)+clamp(Math.round(v*f),0,255),0)
+if(photos)materialNames.push('篮板玻璃')
 const mat=(id,c)=>id*16777216+(c&0xffffff)
 function batch(c){
  let m=c>>>24,key=group+'_'+m
@@ -262,7 +263,14 @@ function library(){
   poly(tile,body,y+h+f,f);poly(white,body,y+h+f+.02,.23)
   for(let j=0;j<body.length;j++){
    let [a,b]=body[j],[u,v]=body[(j+1)%body.length],n=Math.floor(hypot(u-a,v-b)/3)
-   if(n>0)windows([a,0,b],[u,0,v],y+h+f*.52,f*.51,n,3)
+   if(photos&&j>=4&&j<=6){
+    const pt=(t,H,r)=>[lerp(a,u,t)+(b-v)*r/hypot(u-a,v-b),H,lerp(b,v,t)+(u-a)*r/hypot(u-a,v-b)]
+    const strip=(c,H,r,w,d)=>beam(c,pt(0,H,r),pt(1,H,r),w,d)
+    strip(glass,y+h+f*.52,.055,.09,f*.61)
+    for(let k=0;k<=n*4;k++)beam(white,pt(k/(n*4),y+h+.13,.126),pt(k/(n*4),y+h+f,.126),k%4?.048:.21)
+    for(const t of [.21,.69,.83])strip(white,y+h+t*f,.128,.072,.062)
+    strip(tile,y+h+f,.1,.48,.24)
+   }else if(n>0)windows([a,0,b],[u,0,v],y+h+f*.52,f*.51,n,3)
   }
   slab(white,23,44,25,4,y+h+.08,.27)
   for(let a=10.5;a<35;a+=4.1)box(tile,a,y+h+f/2,45.3,.29,f,.32)
@@ -314,6 +322,16 @@ function library(){
   for(let t of [-1,1])cyl(white,x,h+.38*t,z,R+.065,.064,80)
  }
  cyl(tile,x,y+14.69,z,R+.27,.65,80);cyl(white,x,y+15.03,z,R+.32,.075,80)
+ if(photos){
+  fence(arc(x,z,R+.07,R+.07,0,T,48,y+15.04),.37,1.5,steel,2)
+  box(glass,50.21,y+1.19,51,.13,2.38,2.12)
+  for(const v of [-1,0,1])box(rim,50.31,y+1.18,51+v,.073,2.37,.06)
+  box(mat(13,0x629aaa),51.08,y+2.63,51,2.22,.08,3.14)
+  for(const v of [-1.52,0,1.52]){
+   beam(steel,[50,y+2.58,51+v],[52.2,y+2.58,51+v],.082)
+   rod(steel,[50,y+3.42,51+v],[52,y+2.66,51+v],.024)
+  }
+ }
  box(tile,40.94,y+6.46,52.34,2.8,12.92,6.6,0,softBox)
  for(let j=0;j<3;j++)sign('圖書館'[j],0x25272a,40.89,y+9.97-j*2.55,55.695,2.45,2.57,0,'华文楷体')
  group='03 图书馆 · 翡翠玻璃门厅'
@@ -489,7 +507,7 @@ function sail(){
  blade([[-.36,.43,0,.66],[-.63,.75,.43,.48],[-.66,1.35,.94,.28],[-.4,1.68,1.39,.19],[-.18,1.73,1.68,.18],[0,1.63,1.91,.16],[.19,1.46,2.13,.169],[.29,1.18,2.32,.159],[.4,.36,2.63,.19],[.25,-1.53,2.97,.049]],1.24)
  blade([[.24,-.41,.025,1.29],[.13,-.81,.29,.88],[0,-1.57,.68,.065]],.34)
  rod(gold,[x+.1,y+7.62,z+.38],[x+.1,y+7.62,z+.81],.04);ball(gold,x+.1,y+7.61,z+.79,.29,.29,.29,20);ball(gold,x+.25,y+4.47,z-1.49,.155)
- for(let i=0;i<108;i++){
+ if(!photos)for(let i=0;i<108;i++){
   let a=T*i/108,u=x+4.75*cos(a),v=z+6.82*sin(a)
   cyl(0x994a39,u,y+.11,v,.124,.22,6)
   ball(mat(5,0x396428),u,y+.24,v,.177,.123,.177,6)
@@ -637,7 +655,7 @@ function site(){
  const paint=0xf7eee0,key=mat(12,0xbc523e)
  for(let v of [48.86,66.01]){
   let yy=y+.068
-  slab(mat(12,0x26956e),82,v,29.38,16.54,yy,.049)
+  slab(mat(photos?19:12,0x26956e),82,v,29.38,16.54,yy,.049)
   for(let s of [-1,1]){
    slab(paint,82+s*14,v,.082,15.06,yy+.024,.02)
    slab(paint,82,v+s*7.5,28,.084,yy+.024,.02)
@@ -647,10 +665,22 @@ function site(){
    ring(paint,82+s*8.2,v,1.8,1.8,.072,yy+.027,.021,40)
    band(paint,82+s*12.41,v,6.75,6.75,.084,s===1?-PI:0,s===1?0:PI,yy+.022,.026,40)
    const X=82+s*15.74
+   if(photos){
+    const pt=t=>[X-s*1.27*(1-cos(t)),yy+2.24+1.27*sin(t),v]
+    rod(white,[X,yy,v],pt(0),.135,14)
+    for(let i=0;i<12;i++)rod(white,pt(i*PI/24),pt((i+1)*PI/24),.135,14)
+    rod(white,pt(PI/2),[X-s*2.96,yy+3.51,v],.128,14)
+    box(mat(20,0xb7dee4),X-s*2.96,yy+3.54,v,.021,1.08,1.8)
+    for(const [d,w,h] of [[0,1.8,1.08],[.15,.59,.45]])for(const side of [-1,1]){
+     box(d?white:steel,X-s*(2.96+d*.18),yy+3.54-h*.5*side-d,v,.052,.047,w)
+     box(d?white:steel,X-s*(2.96+d*.18),yy+3.54-d,v+w*.5*side,.052,h,.047)
+    }
+   }else{
    box(white,X,yy+1.09,v,.3,2.21,.41)
    beam(white,[X,yy+2.1,v],[X-s*1.32,yy+3.51,v],.31,.24)
    beam(white,[X-s*1.32,yy+3.51,v],[X-s*2.97,yy+3.51,v],.28,.22)
    box(rim,X-s*2.96,yy+3.46,v,.087,1.09,1.86)
+   }
    const u=X-s*3.27
    ring(red,u,v,.254,.254,.034,yy+3.04,.054,18)
    for(let j=0;j<8;j++)rod(rim,[u+.236*sin(j*PI/4),yy+3,v+.236*cos(j*PI/4)],[u+.146*sin(j*PI/4+.36),yy+2.68,v+.146*cos(j*PI/4+.36)],.009,5)
@@ -669,9 +699,25 @@ function site(){
   group='07 高三楼 · 篮球场围栏'
  }
  const p=[[64.95,y+.08,campusMode?46.5:38],[64.95,y+.08,74.94],[99,y+.08,74.94],[99,y+.08,campusMode?44:40]]
- fence(p,1.06,1.98,silver,4)
+ fence(p,1.06,1.98,photos?0x91b5ca:silver,4)
  fence(p,3.79,3.11,0x2d5143,1)
- for(let j=1;j<3;j++){
+ if(photos){
+  for(let j=1;j<p.length;j++){
+   const a=p[j-1],b=p[j],L=hypot(...sub(b,a))
+   for(let s of [-1,1])for(let t=-3.615;t<L-.001;t+=.165){
+    const pt=u=>add(mix(a,b,u/L),[0,s>0?u-t:3.78-u+t,0])
+    beam(0x36594b,pt(max(0,t)),pt(min(t+3.78,L)),.009)
+   }
+  }
+  box(0x288ab6,98.88,42.23,60,.07,1.65,23)
+  sign('一起向未来',0xffdf82,98.823,42.24,60,8,1.31,PI/2,'黑体')
+  box(0xb83230,98.88,43.69,60,.07,1.13,21)
+  sign('富强 民主 文明 和谐　自由 平等 公正 法治　爱国 敬业 诚信 友善',0xfff4dc,98.82,43.69,60,19,.76,PI/2,'黑体')
+  for(const side of [-1,1])for(let j=0;j<5;j++){
+   const z=60+side*(5.6+j*1.15)
+   for(const d of [-1,1])beam([0x9cd5da,0x83c6cb,0xc2dbe0,0x9ad1bd,0x84c4db][j],[98.81,42.23,z],[98.81,42.23+d*.64,z-side*.56],.073,.26)
+  }
+ }else for(let j=1;j<3;j++){
   let a=p[j-1],b=p[j],n=Math.ceil(hypot(...sub(a,b))/.32)
   for(let i=0;i<n;i++){
    let v=mix(a,b,i/n);beam(0x446151,v,add(v,[0,3.73,0]),.012)
@@ -707,19 +753,20 @@ function site(){
  // 从坡脚向上看。根据现场照与仰拍图补全遮挡处，文字可在此校订。
  const stairSigns=[['国家富强','民族振兴','人民幸福','政治文明'],['经济发展','文化繁荣','社会和谐','生态文明']]
  for(const s of [-1,1]){
-  let Z=z+s*4.16
+  let Z=z+s*(photos?3.94:4.16)
   beam(grass,[a,py-.17,Z],[b,sy-.17,Z],1.93,.76)
   panel(rock,[[a,33],[b,33],[b,sy],[a,py]],Z,1.87)
+  if(photos)for(let k=0;k<39;k++){const t=(k+.5)/39;hedges.push([lerp(a,b,t),lerp(py,sy,t)+.32,Z,.63,.47])}
   for(let j=0;j<5;j++){
    const t=.065+j*.219,x=lerp(a,b,t),h=lerp(py,sy,t)
    hedges.push([x,h+.55,Z,.829,.737])
   }
   for(let j=0;j<4;j++){
-   const t=.1745+j*.219,x=lerp(a,b,t),h=lerp(py,sy,t)+1.41,wood=0x642b27
+   const t=.1745+j*.219,x=lerp(a,b,t),h=lerp(py,sy,t)+1.41,wood=photos?0xc4262b:0x642b27
    const words=stairSigns[s===1?1:0][j],q=.808
    rod(wood,[x,h-1.31,Z],[x,h-.33,Z],.061)
    const diamond=(r,d,c,X)=>front(c,[[Z-r,h],[Z,h-r],[Z+r,h],[Z,h+r]],X,d)
-   diamond(q,.115,wood,x);diamond(.669,.033,0xa6683e,x-.065)
+   diamond(q,.115,wood,x);diamond(.669,.033,photos?0xd82729:0xa6683e,x-.065)
    const corners=[[0,1],[1,0],[0,-1],[-1,0],[0,1]]
    for(let i=0;i<4;i++){
     const A=corners[i],B=corners[i+1]
@@ -865,6 +912,7 @@ function lookout(){
  group='12 观海平台'
  const {location:[ox,oz],ground:oy}=ref.landmarks.lookout
  const az=oz-4.35,red=mat(4,0xc31c2b),steel=mat(4,0xbac1c6)
+ if(!photos){
  const rim=u=>oz-8.4+.033*u*u
  const lip=Array.from({length:33},(_,i)=>[ox-9+i*18/32,rim(-9+i*18/32)])
  const pad=[...lip,[ox+9,oz+7],[ox-9,oz+7]]
@@ -904,6 +952,7 @@ function lookout(){
  straight(-8.92,4.1,-8.92,6.92)
  straight(8.92,-5.65,8.92,6.92)
  for(const k of [-1,1])straight(k*8.92,6.92,k*1.65,6.92)
+ }
  box(0x735b51,ox,oy+.31,az,5.25,.62,1.17)
  for(let j=0;j<3;j++)for(let i=0;i<8;i++)
  box(mat(1,[0xb38d72,0xd1af90,0xc29b81,0xe1c3a4][(i*3+j*j+j*i)%4]),ox+(i-3.5)*.66,oy+.109+j*.2,az,.652,.192,1.21)
@@ -939,6 +988,14 @@ function exportGLB(){
  if(campusMode){
   splitCampusFloors()
   campusBuildings({ref,sc,solid,beam,box,mat,pts,F,group:name=>{group=name},quad,photos})
+  // 礼堂保留门净高及球场，按高三楼全景压低檐部，屋面坡度随山墙一起调整。
+  if(photos)for(const g of batches.values())if(g.name==='hall/0'){
+   for(let k=1;k<g.p.length;k+=3)if(g.p[k]>3.78){
+    g.p[k]=3.78+(g.p[k]-3.78)*.745
+    const y=g.n[k]/.745,l=hypot(g.n[k-1],y,g.n[k+1])||1
+    g.n[k-1]/=l;g.n[k]=y/l;g.n[k+1]/=l
+   }
+  }
   lookout()
   bridge()
   const keys=new Set([...batches.values()].map(b=>b.name))
@@ -981,6 +1038,7 @@ function exportGLB(){
  }
  j.images=[{mimeType:'image/png',bufferView:view(png)}];j.textures=[{source:0}]
  j.materials[9].pbrMetallicRoughness.baseColorTexture={index:0};j.materials[9].alphaMode='MASK';j.materials[9].alphaCutoff=.36
+ if(photos)Object.assign(j.materials[20],{alphaMode:'BLEND',pbrMetallicRoughness:{baseColorFactor:[1,1,1,.25],roughnessFactor:.24,metallicFactor:.1}})
  j.buffers[0].byteLength=size
  if(photos)positionFloors(j,ref)
  const json=Buffer.from(JSON.stringify(j)),L=(json.length+3)&~3
