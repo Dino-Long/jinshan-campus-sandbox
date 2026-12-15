@@ -7,10 +7,13 @@ import {gzipSync} from 'node:zlib'
 import {loadSculta} from 'sculta-3d'
 import {school as campusBuildings} from './campus.mjs'
 import {hillTrees} from './hillside.mjs'
+import {fieldwork,photoPage,positionFloors,alignCampus} from './fieldwork.mjs'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 // --campus 只打包全校沙盘需要替换的精细构件，排除独立沙盘的切片底座、地形和相邻楼宇。
-const campusMode=process.argv.includes('--campus')
+const photos=process.argv.includes('--photos')
+const campusMode=photos||process.argv.includes('--campus')
 const ref=JSON.parse(readFileSync('../金山中学校园沙盘.html','utf8').split('<script id="campus-data" type="application/json">')[1].split('</script>')[0])
+if(photos)alignCampus(ref)
 const lib=ref.buildings.find(b=>b.id==='library'), t3=ref.buildings.find(b=>b.id==='teach3'), land=ref.landmarks
 const engine=await loadSculta(), cache=new Map()
 const {PI,sin,cos,hypot,max,min,abs,sqrt,atan2}=Math,T=PI*2, lerp=(a,b,t)=>a+(b-a)*t, clamp=(t,a=0,b=1)=>max(a,min(t,b)), ar=(n,f)=>Array.from({length:n},(_,i)=>f(i)), mix=(a,b,t)=>a.map((x,i)=>lerp(x,b[i],t))
@@ -524,7 +527,7 @@ function site(){
  for(let i=0;i<5;i++)veg.push([58+i*9.2,35.86,115.5+1.9*cos(i*2.11),7.66+rnd()*4.2,3.6+rnd()*2.21])
  for(let i=0;i<17;i++)veg.push([114+i*3.08,43.31,15+rnd()*25,8+rnd()*8,5+rnd()*3])
  for(let i=0;i<13;i++)veg.push([161+rnd()*6,43.78,47+i*5.24,7+rnd()*6,3.2+rnd()*2.8])
- for(let i=0;i<9;i++)veg.push([104+6.86*i,43.65,112+rnd()*4.4,8+rnd()*6,4+rnd()*2.8])
+ if(!photos)for(let i=0;i<9;i++)veg.push([104+6.86*i,43.65,112+rnd()*4.4,8+rnd()*6,4+rnd()*2.8])
  for(let i=0;i<12;i++)veg.push([10+i*4,roadY(10+i*4),roadZ(10+i*4)+14+rnd()*5,9+rnd()*3,3.4+rnd()*2.6])
  for(let i=0;i<10;i++)veg.push([14+i*4.43,28,-4.8+rnd()*4.2,9+rnd()*4,4+rnd()*2])
  for(let i=0;i<10;i++)palms.push([2,27.63,4+i*4.6,10+rnd()*3])
@@ -538,6 +541,7 @@ function site(){
  let pathA=arc(22,51,15.62,10.42,-1.95,.395,28,ly)
  fence(pathA,1.14,1.8,white,3)
  }
+ if(!photos){
  slab(mat(11,0x97654f),41.9,60.25,24.5,9.97,ly+.021,.103)
  for(let j=0;j<7;j++)slab(white,29.99+j*3.97,60.25,.19,10.01,ly+.036,.056)
  for(let j=0;j<4;j++)slab(white,42,55.35+3.26*j,24.41,.19,ly+.039,.054)
@@ -546,9 +550,10 @@ function site(){
   slab(green,x,63.6,6.37,2.77,ly+.69,.35)
   for(let i=0;i<9;i++)hedges.push([x-2.73+i*.69,ly+.8,63.7,.59,.43])
  }
+ }
  const [sx,sz]=land.gardens[0].location
  slab(shale,sx,sz,3.9,2.58,ly+.27,.27)
- slab(white,sx,sz,3.54,2.26,ly+.4,.21)
+ slab(photos?shale:white,sx,sz,3.54,2.26,ly+.4,.21)
  // 饶园坐像为概括体量
  let c=mat(1,0xd5d1c7)
  const baseStone=ar(10,i=>[1.15*cos(i*T/10)*(1+.136*cos(i*4)),.65*sin(i*T/10)])
@@ -570,12 +575,14 @@ function site(){
   beam(white,cp(.024,1.647,.378),cp(.038+s*.237,1.732,.397),.154,.047)
  }
  for(let j=0;j<5;j++)box(white,...cp(-.659+.014*j,1.243+j*.068,-.13),.42,.061,.44,.037*j)
+ if(!photos){
  for(let i=0;i<3;i++){
   const v=39.7+i*4.7
   box(0x764737,v,ly+1.31,65.43,4.61,1.88,.198)
   box(0xac8662,v,ly+2.27,65.43,4.85,.1,.45)
   for(let k of [-1,1])box(0x80442a,v+2.19*k,ly+1.16,65.43,.22,2.32,.27)
   for(let k=0;k<3;k++)box(0xdbc6a2,v+1.3*(k-1),ly+1.42,65.32,1.21,1.19,.045)
+ }
  }
  if(!campusMode){
  for(let i=0;i<4;i++){
@@ -625,6 +632,8 @@ function site(){
  slab(0xf0e8d7,78,19,15.12,.08,y+.085,.021)
  fence([[65,41,36],[65,41,.82],[94.7,41,.82]],1.2,1.8)
  }
+ // 只旋转场内两套构件，保留平台、四周围网和出入口。
+ if(photos)group='07 高三楼 · 双篮球场'
  const paint=0xf7eee0,key=mat(12,0xbc523e)
  for(let v of [48.86,66.01]){
   let yy=y+.068
@@ -650,6 +659,15 @@ function site(){
   ring(paint,82,v,1.84,1.84,.075,yy+.023,.014,48)
   slab(paint,82,v,.082,15,yy+.027,.018)
  }
+ if(photos){
+  for(const g of batches.values())if(g.name===group){
+   for(let i=0;i<g.p.length;i+=3){
+    const x=g.p[i]-82,z=g.p[i+2]-57.435,nx=g.n[i]
+    g.p[i]=82-z;g.p[i+2]=57.47+x;g.n[i]=-g.n[i+2];g.n[i+2]=nx
+   }
+  }
+  group='07 高三楼 · 篮球场围栏'
+ }
  const p=[[64.95,y+.08,campusMode?46.5:38],[64.95,y+.08,74.94],[99,y+.08,74.94],[99,y+.08,campusMode?44:40]]
  fence(p,1.06,1.98,silver,4)
  fence(p,3.79,3.11,0x2d5143,1)
@@ -660,7 +678,7 @@ function site(){
   }
   for(let k=1;k<12;k++)beam(0x446151,add(a,[0,k*.308,0]),add(b,[0,k*.308,0]),.012)
  }
- for(let i=-1;i<=1;i++){
+ if(!photos)for(let i=-1;i<=1;i++){
   let x=68.6+i*1.01,h=i?8.65:9.43
   cyl(silver,x,y+h/2,73.7,.063,h,10)
   ball(gold,x,y+h,73.7,.09)
@@ -715,6 +733,7 @@ function site(){
   for(let j=0;j<7;j++)hedges.push([105+j*1.79,sy+.34,z+s*12.34,1.13,.59])
   veg.push([107,sy,z+s*11.96,6.15,2.31])
  }
+ if(photos)return // 副梯和二食堂石台在 fieldwork 中使用同一套接缝。
  if(campusMode){
   // 全校模型沿用原仲和堂的占地。副梯收进檐外的空地，接到同一块前坪。
   slab(rock,98.55,86.84,6.9,3.36,sy-.014,10)
@@ -839,6 +858,7 @@ function nature(){
  }
 }
 if(campusMode)hillTrees(veg)
+if(photos)fieldwork({ref,sc,pts,solid,mat,box,slab,beam,rod,ring,cyl,ball,quad,poly,sign,veg,palms,roadY,roadZ,group:name=>{group=name}})
 nature()
 // glTF 2.0。材质分组保留构件归属，线性顶点色，嵌入字形，单位为米。
 function lookout(){
@@ -918,7 +938,7 @@ function exportGLB(){
  let png=atlas(),chunks=[],size=0,triangles=0
  if(campusMode){
   splitCampusFloors()
-  campusBuildings({ref,sc,solid,beam,box,mat,pts,F,group:name=>{group=name},quad})
+  campusBuildings({ref,sc,solid,beam,box,mat,pts,F,group:name=>{group=name},quad,photos})
   lookout()
   bridge()
   const keys=new Set([...batches.values()].map(b=>b.name))
@@ -962,6 +982,7 @@ function exportGLB(){
  j.images=[{mimeType:'image/png',bufferView:view(png)}];j.textures=[{source:0}]
  j.materials[9].pbrMetallicRoughness.baseColorTexture={index:0};j.materials[9].alphaMode='MASK';j.materials[9].alphaCutoff=.36
  j.buffers[0].byteLength=size
+ if(photos)positionFloors(j,ref)
  const json=Buffer.from(JSON.stringify(j)),L=(json.length+3)&~3
  const u32=(...v)=>Buffer.from(new Uint32Array(v).buffer)
  console.log({strict:cache.size,instances,triangles,nodes:j.nodes.length,bytes:28+L+size})
@@ -1418,6 +1439,12 @@ function bridge(){
 }
 
 function writeCampus(bytes){
+ if(photos){
+  const page=photoPage(readFileSync('../金山中学校园沙盘.html','utf8'),gzipSync(bytes,{level:8}).toString('base64'),ref)
+  writeFileSync('汕头市金山中学·实景重建构件.glb',bytes)
+  writeFileSync('../汕头市金山中学·实景重建沙盘.html',page)
+  return
+ }
  const targets=['../金山中学校园沙盘.html','../site/index.html']
  const marker=/<script id="sculta-zone" type="application\/octet-stream">[^<]*<\/script>/
  const txt=bytes.length?gzipSync(bytes,{level:9}).toString('base64'):''

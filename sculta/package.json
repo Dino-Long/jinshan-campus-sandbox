@@ -1,5 +1,6 @@
 {
   "dependencies": {
-    "sculta-3d": "0.4.6"
+    "sculta-3d": "0.4.6",
+    "three": "0.180.0"
   }
 }

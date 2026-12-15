@@ -1,7 +1,7 @@
 // 全校 Sculta 构件库。楼层使用局部坐标，平移及标高由沙盘按楼层恢复。
 // 复用实拍校正过的开间、柱位和退台；墙体、筒体和窗框均在构建时由 Sculta 生成。
 import {hillside} from './hillside.mjs'
-export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad}){
+export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad,photos=false}){
  const {PI,cos,sin,hypot,atan2}=Math
  const westAngle=-PI*.4,aFront={x:170.57,z:61.4,angle:.1013,bay:34.8/9}
  const courtWing=[[61.61,-51.02],[84.24,-50.19],[86.7,-47.18],[86.43,-28.41],[98.49,-28.13],[98.22,-54.8],[62.03,-54.8]]
@@ -339,6 +339,8 @@ export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad}){
      for(const [a,b] of [[52.5,55.7],[58.3,62.7],[65.3,92.5]])block((a+b)/2,1.55,112.86,b-a,3.1,.38);
      block(72.5,6.2,112.86,40,6.2,.38);
      block(51.5,3.25,102.5,2.75,.25,12);
+     if(photos)block(52.61,6.5,102.5,.4,5.6,10.6);
+     else {
      // 拱顶整窗，每根竖梃随拱线抬升
      for(let j=0;j<24;j++){
        const z=97.1+.45*(j+.5),cap=6.45+1.77*Math.sqrt(1-((z-102.5)/5.4)**2);
@@ -347,12 +349,13 @@ export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad}){
        block(52.46,(cap+3.7)/2,z,.12,cap-3.7,.047);
      }
      for(const h of [4.7,5.7,6.4])block(52.45,h,102.5,.12,.075,10.8);
+     }
      for(let j=0;j<10;j++){
        const x=54.5+j*4;
        block(x,.48,92.2,4,.96,.4);
        block(x,4,92.2,3.72,6.1,.14,glass);
-       for(let k=-3;k<=3;k++)block(x+k*.49,4,92.08,.055,6.1,.1,clay);
-       for(let k=1;k<7;k++)block(x,k*.86+1,92.07,3.78,.07,.11,clay);
+       for(let k=-3;k<=3;k++)block(x+k*.49,4,92.08,.055,6.1,.1,photos?.266:clay);
+       for(let k=1;k<7;k++)block(x,k*.86+1,92.07,3.78,.07,.11,photos?.266:clay);
        block(x-1.92,4.65,92.2,.39,9.3,.67);
        block(x,7.41,92.2,4,.8,.5);
        for(let k=0;k<6;k++)for(const t of [-1,1])add(blockPart(.08,1.34,.14).rotateZ(t*.49),x-1.65+k*.66,8.39,92.15);
@@ -510,7 +513,7 @@ export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad}){
    sweep(outer-.15,h+.12,.31,.46,white);
    sweep(outer-.17,h+.37,.35,.065,trim);
    sweep(outer-.02,h-.23,.085,.098,trim);
-   for(let k=0;k<25;k++){
+   for(let k=0;k<(photos?0:25);k++){
      const a=-1.37+k*.114;
      const [x,z]=at(a,outer+.02);
      const fall=.14+.32*(1+Math.cos(13*a+2*i));
@@ -525,11 +528,11 @@ export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad}){
        box(x,h+.44,z,.06,.93,.06,trim);
      }
    }
-   for(let k=0;k<58;k++){
-     const a=(k-28.5)*.049,[x,z]=at(a,outer-.33+.16*Math.sin(k*4));
-     const size=.14+.084*(1+Math.sin(k*1.8+i));
+   for(let k=0;k<(photos?13:58);k++){
+     const a=photos?(k-6)*.21:(k-28.5)*.049,[x,z]=at(a,outer-.33+.16*Math.sin(k*4));
+     const size=(photos?.46:1)*(.14+.084*(1+Math.sin(k*1.8+i)));
      put(orbPart(size,7,5).translate(x,h+.39,z),green);
-     if((k+2*i)%5<2)put(orbPart(.117,6,4).translate(x,h+.48+size,z),pink);
+     if(!photos&&(k+2*i)%5<2)put(orbPart(.117,6,4).translate(x,h+.48+size,z),pink);
    }
    for(let j=1;j<6;j++){
      const [x,z]=core[j],[u,v]=core[j+1],len=Math.hypot(x-u,z-v),a=-Math.atan2(v-z,u-x);
@@ -905,6 +908,7 @@ export function school({ref,sc,solid,beam,box,mat,pts,F,group,quad}){
  const detail=hillside({ref,sc,solid,box,beam,quad,mat,group,extrusion})
  for(const b of ref.buildings){
   if(['library','teach3'].includes(b.id))continue
+  if(photos&&['gym','planetarium','sept3'].includes(b.id))continue
   const outline=b.id==='gym'?oval(b.x,b.z,b.w/2,b.d/2,36):b.outline
   const local=ring=>ring.map(([x,z])=>[x-b.x,z-b.z])
   for(let i=0;i<b.floors;i++){
